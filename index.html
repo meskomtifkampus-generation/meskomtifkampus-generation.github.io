@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Maheskomtif - Esports Community & Competitive Gaming Hub" />
+  <title>Maheskomtif | Esports Community Hub</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --navy:       #0A0E1A;
+      --cyan:       #00D4FF;
+      --cyan-dim:   rgba(0, 212, 255, 0.3);
+      --cyan-faint: rgba(0, 212, 255, 0.05);
+      --cyan-hover: rgba(0, 212, 255, 0.15);
+      --text-main:  #F0F4FF;
+      --text-muted: #7A8FAA;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+    }
+
+    body {
+      font-family: "Rajdhani", sans-serif;
+      color: var(--text-main);
+      background: var(--navy);
+      overflow-x: hidden;
+    }
+
+    /* CANVAS */
+    #particle-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* ANIMATED GRID */
+    .bg-glow {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background-color: var(--navy);
+      background-image:
+        repeating-linear-gradient(0deg,   transparent, transparent 39px, rgba(0,212,255,0.05) 39px, rgba(0,212,255,0.05) 40px),
+        repeating-linear-gradient(90deg,  transparent, transparent 39px, rgba(0,212,255,0.05) 39px, rgba(0,212,255,0.05) 40px);
+      background-size: 40px 40px;
+      animation: gridScroll 28s linear infinite;
+    }
+
+    /* SCANLINE */
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: repeating-linear-gradient(0deg, rgba(0,0,0,0.02) 0px, rgba(0,0,0,0.02) 1px, transparent 1px, transparent 3px);
+    }
+
+    /* PAGE SHELL */
+    .page-shell {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      width: min(100%, 520px);
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2.5rem;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    /* PANELS */
+    .hero, .hub {
+      position: relative;
+      border: 1px solid var(--cyan-dim);
+      background:
+        linear-gradient(168deg, rgba(10,14,26,0.96), rgba(5,10,22,0.96)),
+        repeating-linear-gradient(90deg, rgba(0,212,255,0.03) 0 1px, transparent 1px 20px);
+      border-radius: 4px;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 0 0.6rem rgba(0,212,255,0.28), 0 0 2rem rgba(0,212,255,0.14), inset 0 0 1.2rem rgba(0,212,255,0.08);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* corner brackets */
+    .hero::before, .hub::before {
+      content: "";
+      position: absolute;
+      inset: 10px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.7;
+      background:
+        linear-gradient(var(--cyan), var(--cyan)) left  top    / 28px 2px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) left  top    / 2px 28px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) right top    / 28px 2px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) right top    / 2px 28px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) left  bottom / 28px 2px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) left  bottom / 2px 28px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) right bottom / 28px 2px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) right bottom / 2px 28px no-repeat;
+    }
+
+    /* sweep shimmer */
+    .hero::after, .hub::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.35;
+      background: linear-gradient(118deg, transparent 40%, rgba(0,212,255,0.22) 50%, transparent 60%);
+      animation: sectionSweep 11s linear infinite;
+    }
+
+    .hero > *, .hub > * { position: relative; z-index: 2; }
+
+    /* HERO */
+    .hero {
+      text-align: center;
+      padding: 2rem 1.25rem 2.25rem;
+    }
+
+    /* LOGO + WINGS */
+    .logo-composition {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 0.75rem;
+    }
+
+    .wing {
+      height: 160px;
+      width: auto;
+      object-fit: contain;
+      flex-shrink: 0;
+      opacity: 0.85;
+      filter: drop-shadow(0 0 8px rgba(0,212,255,0.7)) drop-shadow(0 0 18px rgba(0,212,255,0.4));
+    }
+
+    .logo-center {
+      flex-shrink: 0;
+      width: clamp(90px, 22vw, 130px);
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      padding: 0.25rem;
+      background: linear-gradient(145deg, rgba(0,212,255,0.2), rgba(0,212,255,0.5));
+      box-shadow: 0 0 1.4rem rgba(0,212,255,0.55), inset 0 0 0.8rem rgba(0,212,255,0.15);
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-logo {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      object-fit: cover;
+      display: block;
+      border: 1px solid rgba(0,212,255,0.35);
+      background: rgba(5,10,22,0.9);
+    }
+
+    /* ORG LABEL */
+    .org-label {
+      margin: 0 0 0.5rem;
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* TITLE */
+    .hero-title {
+      margin: 0 0 0.3rem;
+      font-family: "Orbitron", sans-serif;
+      font-size: clamp(1.5rem, 7vw, 2.4rem);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      text-shadow: 0 0 0.5rem rgba(0,212,255,0.9), 0 0 1.4rem rgba(0,212,255,0.7), 0 0 2.5rem rgba(0,212,255,0.45);
+      animation: titlePulse 3s ease-in-out infinite;
+      white-space: nowrap;
+      width: 100%;
+      text-align: center;
+    }
+
+    /* SUBTITLE */
+    .hero-subtitle {
+      margin: 0;
+      font-size: clamp(0.9rem, 3.5vw, 1.1rem);
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: rgba(0,212,255,0.75);
+      font-style: italic;
+    }
+
+    /* HUB */
+    .hub { padding: 1.4rem 1.1rem 1.6rem; }
+
+    .section-title {
+      margin: 0 0 1.1rem;
+      text-align: center;
+      font-family: "Orbitron", sans-serif;
+      font-size: clamp(0.9rem, 3.8vw, 1.2rem);
+      letter-spacing: 0.18em;
+      color: var(--text-main);
+      text-shadow: 0 0 0.8rem rgba(0,212,255,0.5);
+    }
+
+    /* BUTTON STACK */
+    .button-stack { display: grid; gap: 0.9rem; }
+
+    /* GAMING CARDS */
+    .gaming-card {
+      --mx: 50%; --my: 50%;
+      --rx: 0deg; --ry: 0deg;
+      --scale: 1; --lift: 0px;
+
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      width: 100%;
+      text-decoration: none;
+      color: var(--text-main);
+      font-family: "Rajdhani", sans-serif;
+      font-weight: 700;
+      font-size: clamp(0.88rem, 3.5vw, 1.05rem);
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      padding: 1rem 1.15rem;
+      border-radius: 4px;
+      border: 1px solid rgba(0,212,255,0.4);
+      background: rgba(0,212,255,0.05);
+      box-shadow: 0 0 0.5rem rgba(0,212,255,0.18), inset 0 0 0.8rem rgba(0,212,255,0.06);
+      transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry)) translateY(var(--lift)) scale(var(--scale));
+      transition: transform 200ms cubic-bezier(0.2,0.75,0.26,1), box-shadow 250ms ease, border-color 240ms ease, background 240ms ease;
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    /* card corner brackets */
+    .gaming-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.5;
+      background:
+        linear-gradient(var(--cyan), var(--cyan)) 6px  6px  / 14px 1px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) 6px  6px  / 1px 14px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) calc(100% - 6px) 6px  / 14px 1px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) calc(100% - 6px) 6px  / 1px 14px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) 6px  calc(100% - 6px) / 14px 1px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) 6px  calc(100% - 6px) / 1px 14px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) calc(100% - 6px) calc(100% - 6px) / 14px 1px no-repeat,
+        linear-gradient(var(--cyan), var(--cyan)) calc(100% - 6px) calc(100% - 6px) / 1px 14px no-repeat;
+    }
+
+    /* hover spotlight */
+    .gaming-card::after {
+      content: "";
+      position: absolute;
+      inset: -20%;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      background: radial-gradient(circle at var(--mx) var(--my), rgba(0,212,255,0.28), transparent 40%);
+      transition: opacity 200ms ease;
+    }
+
+    .gaming-card > * { position: relative; z-index: 2; }
+
+    .gaming-card:hover,
+    .gaming-card:focus-visible {
+      --scale: 1.025;
+      --lift: -3px;
+      border-color: rgba(0,212,255,0.9);
+      background: rgba(0,212,255,0.15);
+      box-shadow: 0 0 1rem rgba(0,212,255,0.5), 0 0 2rem rgba(0,212,255,0.3), inset 0 0 1.2rem rgba(0,212,255,0.18);
+    }
+
+    .gaming-card:hover::after,
+    .gaming-card:focus-visible::after { opacity: 1; }
+
+    .gaming-card:active {
+      --scale: 0.994;
+      --lift: -1px;
+      background: rgba(0,212,255,0.2);
+      border-color: rgba(0,212,255,1);
+    }
+
+    /* ICON */
+    .btn-icon {
+      font-size: 1.2rem;
+      line-height: 1;
+      flex-shrink: 0;
+      filter: drop-shadow(0 0 4px rgba(0,212,255,0.8));
+    }
+
+    /* NEW BADGE */
+    .new-badge {
+      position: absolute;
+      top: -1px;
+      right: 10px;
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.5rem;
+      font-weight: 800;
+      letter-spacing: 0.15em;
+      color: var(--navy);
+      background: var(--cyan);
+      padding: 2px 6px;
+      border-radius: 0 0 3px 3px;
+      text-transform: uppercase;
+      box-shadow: 0 0 8px rgba(0,212,255,0.9), 0 0 16px rgba(0,212,255,0.6);
+      animation: newBadgePulse 1.5s ease-in-out infinite;
+      z-index: 10;
+    }
+
+    .new-badge::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+      animation: newBadgeSweep 1.8s linear infinite;
+      border-radius: inherit;
+    }
+
+    /* REGISTRATION CARD VARIANT */
+    .gaming-card.reg-card {
+      border-color: rgba(0,212,255,0.6);
+      background: linear-gradient(135deg, rgba(0,212,255,0.07), rgba(0,80,120,0.12));
+      box-shadow: 0 0 0.8rem rgba(0,212,255,0.28), 0 0 1.4rem rgba(0,212,255,0.16), inset 0 0 1rem rgba(0,212,255,0.1);
+      animation: regCardGlow 2.5s ease-in-out infinite;
+    }
+
+    .gaming-card.reg-card:hover,
+    .gaming-card.reg-card:focus-visible {
+      border-color: rgba(0,212,255,1);
+      background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,100,160,0.22));
+      box-shadow: 0 0 1.2rem rgba(0,212,255,0.65), 0 0 2.4rem rgba(0,212,255,0.4), inset 0 0 1.4rem rgba(0,212,255,0.22);
+    }
+
+    /* DIVIDER */
+    .section-divider {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0.3rem 0;
+      opacity: 0.5;
+    }
+    .section-divider::before,
+    .section-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+    }
+    .section-divider span {
+      font-family: "Orbitron", sans-serif;
+      font-size: 0.48rem;
+      letter-spacing: 0.2em;
+      color: var(--cyan);
+      white-space: nowrap;
+    }
+
+    @keyframes newBadgePulse {
+      0%, 100% { box-shadow: 0 0 8px rgba(0,212,255,0.9), 0 0 16px rgba(0,212,255,0.6); opacity: 1; }
+      50%       { box-shadow: 0 0 14px rgba(0,212,255,1),  0 0 28px rgba(0,212,255,0.9); opacity: 0.85; }
+    }
+
+    @keyframes newBadgeSweep {
+      0%   { transform: translateX(-100%); }
+      100% { transform: translateX(200%); }
+    }
+
+    @keyframes regCardGlow {
+      0%, 100% { box-shadow: 0 0 0.8rem rgba(0,212,255,0.28), 0 0 1.4rem rgba(0,212,255,0.16), inset 0 0 1rem rgba(0,212,255,0.1); }
+      50%       { box-shadow: 0 0 1.2rem rgba(0,212,255,0.45), 0 0 2rem rgba(0,212,255,0.28), inset 0 0 1.4rem rgba(0,212,255,0.18); }
+    }
+
+    /* REVEAL */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ANIMATIONS */
+    @keyframes gridScroll {
+      0%   { background-position: 0 0; }
+      100% { background-position: 40px 40px; }
+    }
+    @keyframes sectionSweep {
+      0%   { transform: translateX(-30%); }
+      100% { transform: translateX(30%); }
+    }
+    @keyframes titlePulse {
+      0%, 100% { text-shadow: 0 0 0.5rem rgba(0,212,255,0.9), 0 0 1.4rem rgba(0,212,255,0.7), 0 0 2.5rem rgba(0,212,255,0.45); }
+      50%       { text-shadow: 0 0 0.6rem rgba(0,212,255,1),   0 0 1.8rem rgba(0,212,255,0.95), 0 0 3.2rem rgba(0,212,255,0.7); }
+    }
+
+    /* MOBILE */
+    @media (max-width: 480px) {
+      .page-shell { padding: 1rem 0.75rem 2rem; gap: 1.1rem; }
+      .hero        { padding: 1.5rem 1rem 1.75rem; }
+      .wing        { height: 100px; }
+      .hero-title  { font-size: 1.4rem; letter-spacing: 0.05em; }
+      .hub         { padding: 1.1rem 0.85rem 1.3rem; }
+      .button-stack{ gap: 0.75rem; }
+      .gaming-card { padding: 0.85rem 1rem; font-size: 0.88rem; }
+    }
+
+    /* TOUCH FALLBACK */
+    @media (hover: none) {
+      .gaming-card { transform: none; }
+      .gaming-card:hover,
+      .gaming-card:focus-visible { --scale:1; --lift:0px; --rx:0deg; --ry:0deg; transform: none; }
+      .gaming-card:active {
+        background: rgba(0,212,255,0.18);
+        border-color: rgba(0,212,255,0.85);
+        box-shadow: 0 0 0.8rem rgba(0,212,255,0.45), inset 0 0 1rem rgba(0,212,255,0.14);
+        transform: none;
+      }
+    }
+
+    /* REDUCED MOTION */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="particle-canvas" aria-hidden="true"></canvas>
+  <div class="bg-glow" aria-hidden="true"></div>
+  <div class="scanline-overlay" aria-hidden="true"></div>
+
+  <main class="page-shell">
+    <section class="hero reveal-on-scroll" id="hero">
+      <div class="logo-composition">
+        <img src="images/sayap-kiri-maheskomtif.png" alt="" class="wing wing-left" aria-hidden="true" />
+        <div class="logo-center">
+          <img src="images/logo-maheskomtif.png" alt="Logo Maheskomtif" class="hero-logo" />
+        </div>
+        <img src="images/sayap-kanan-maheskomtif.png" alt="" class="wing wing-right" aria-hidden="true" />
+      </div>
+
+      <p class="org-label">UKM ESPORTS · UNIVERSITAS PELITA BANGSA</p>
+      <h1 class="hero-title">MAHESKOMTIF</h1>
+      <p class="hero-subtitle">The Next Level Kompetitif</p>
+    </section>
+
+    <section class="hub reveal-on-scroll" id="community-hub">
+      <h2 class="section-title">COMMUNITY HUB</h2>
+
+      <div class="button-stack">
+        <a class="gaming-card" href="https://chat.whatsapp.com/Idn1pCKakAl5b667jeAIne" aria-label="Join MLBB Group UPB">
+          <span class="btn-icon" aria-hidden="true">⚔</span>
+          <span class="btn-label">JOIN MLBB GROUP (UPB)</span>
+        </a>
+
+        <a class="gaming-card" href="https://chat.whatsapp.com/Hqidu0bbi9i6YAxJTis30i?mode=gi_t" aria-label="Join Free Fire Group UPB">
+          <span class="btn-icon" aria-hidden="true">🔥</span>
+          <span class="btn-label">JOIN FREE FIRE GROUP (UPB)</span>
+        </a>
+
+        <a class="gaming-card" href="https://discord.gg/Jn22KVYcqV" aria-label="Join Discord Server">
+          <span class="btn-icon" aria-hidden="true">💬</span>
+          <span class="btn-label">JOIN DISCORD SERVER</span>
+        </a>
+
+        <a class="gaming-card" href="mailto:meskomtifkampus@gmail.com" aria-label="Contact Email">
+          <span class="btn-icon" aria-hidden="true">✉</span>
+          <span class="btn-label">CONTACT EMAIL</span>
+        </a>
+
+        <a class="gaming-card" href="https://wa.me/6283181108667" aria-label="CS Admin Maheskomtif">
+          <span class="btn-icon" aria-hidden="true">🎧</span>
+          <span class="btn-label">CS ADMIN MAHESKOMTIF (LYAA)</span>
+        </a>
+
+        <div class="section-divider" aria-hidden="true">
+          <span>— TOURNAMENT —</span>
+        </div>
+
+        <a class="gaming-card reg-card" href="https://forms.gle/NSEbRT7tKXobs1vM8" aria-label="Registrasi Tournament Mobile Legends Terbaru" target="_blank" rel="noopener">
+          <span class="new-badge" aria-label="Baru">★ NEW</span>
+          <span class="btn-icon" aria-hidden="true">⚔</span>
+          <span class="btn-label">REGISTRASI TOURNAMENT ML</span>
+        </a>
+
+        <a class="gaming-card reg-card" href="https://forms.gle/cm1ti9PiPvZiuosj8" aria-label="Registrasi Tournament Free Fire Terbaru" target="_blank" rel="noopener">
+          <span class="new-badge" aria-label="Baru">★ NEW</span>
+          <span class="btn-icon" aria-hidden="true">🔥</span>
+          <span class="btn-label">REGISTRASI TOURNAMENT FF</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("particle-canvas");
+      const ctx = canvas ? canvas.getContext("2d") : null;
+      const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const isCoarsePointer = window.matchMedia("(pointer: coarse)").matches;
+      const particles = [];
+
+      if (!canvas || !ctx) return;
+
+      function getPerfProfile() {
+        const mem = Number(navigator.deviceMemory || 0);
+        const cpu = Number(navigator.hardwareConcurrency || 0);
+        const narrow = window.innerWidth <= 420;
+        const lowEnd = Boolean(isCoarsePointer && (narrow || (mem > 0 && mem <= 4) || (cpu > 0 && cpu <= 4)));
+
+        if (prefersReducedMotion) return { lowEnd: true, particleCount: 0, connectDistance: 0, targetFps: 0, particleBlur: 0, lineOpacityFactor: 0 };
+        if (lowEnd)         return { lowEnd: true,  particleCount: 24, connectDistance: 88,  targetFps: 30, particleBlur: 8,  lineOpacityFactor: 0.12 };
+        if (isCoarsePointer)return { lowEnd: false, particleCount: 34, connectDistance: 104, targetFps: 40, particleBlur: 10, lineOpacityFactor: 0.16 };
+        return               { lowEnd: false, particleCount: 55, connectDistance: 120, targetFps: 60, particleBlur: 14, lineOpacityFactor: 0.22 };
+      }
+
+      let profile = getPerfProfile();
+      let frameInterval = profile.targetFps > 0 ? 1000 / profile.targetFps : 0;
+      let lastFrame = 0;
+      let animationHandle = 0;
+
+      function sizeCanvas() {
+        canvas.width  = window.innerWidth;
+        canvas.height = window.innerHeight;
+      }
+
+      function random(min, max) { return Math.random() * (max - min) + min; }
+
+      class Particle {
+        constructor() { this.reset(true); }
+        reset(initial = false) {
+          this.x     = initial ? random(0, canvas.width)  : random(-30, canvas.width  + 30);
+          this.y     = initial ? random(0, canvas.height) : random(-30, canvas.height + 30);
+          this.radius         = random(0.8, profile.lowEnd ? 1.8 : 2.2);
+          this.speedX         = random(-0.26, 0.26);
+          this.speedY         = random(-0.2,  0.2);
+          this.alpha          = random(0.2, 0.7);
+          this.pulse          = random(0.002, 0.009);
+          this.pulseDirection = Math.random() > 0.5 ? 1 : -1;
+        }
+        update() {
+          this.x += this.speedX;
+          this.y += this.speedY;
+          this.alpha += this.pulse * this.pulseDirection;
+          if (this.alpha > 0.75 || this.alpha < 0.15) this.pulseDirection *= -1;
+          if (this.x < -40 || this.x > canvas.width + 40 || this.y < -40 || this.y > canvas.height + 40) this.reset();
+        }
+        draw() {
+          ctx.beginPath();
+          ctx.fillStyle  = `rgba(0, 212, 255, ${this.alpha})`;
+          ctx.shadowBlur  = profile.particleBlur;
+          ctx.shadowColor = "rgba(0, 212, 255, 0.8)";
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+
+      function connectParticles() {
+        if (profile.connectDistance <= 0) return;
+        for (let i = 0; i < particles.length; i++) {
+          for (let j = i + 1; j < particles.length; j++) {
+            const dx = particles[i].x - particles[j].x;
+            const dy = particles[i].y - particles[j].y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < profile.connectDistance) {
+              const opacity = (1 - dist / profile.connectDistance) * profile.lineOpacityFactor;
+              ctx.beginPath();
+              ctx.strokeStyle = `rgba(0, 212, 255, ${opacity})`;
+              ctx.lineWidth   = 1;
+              ctx.moveTo(particles[i].x, particles[i].y);
+              ctx.lineTo(particles[j].x, particles[j].y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      function initParticles() {
+        particles.length = 0;
+        for (let i = 0; i < profile.particleCount; i++) particles.push(new Particle());
+      }
+
+      function drawFrame() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        particles.forEach(p => { p.update(); p.draw(); });
+        connectParticles();
+      }
+
+      function animateParticles(time) {
+        if (profile.targetFps <= 0) return;
+        if (!lastFrame) lastFrame = time;
+        const elapsed = time - lastFrame;
+        if (elapsed >= frameInterval) { drawFrame(); lastFrame = time - (elapsed % frameInterval); }
+        animationHandle = requestAnimationFrame(animateParticles);
+      }
+
+      function startAnimation() {
+        if (profile.targetFps <= 0 || animationHandle) return;
+        animationHandle = requestAnimationFrame(animateParticles);
+      }
+
+      function stopAnimation() {
+        if (!animationHandle) return;
+        cancelAnimationFrame(animationHandle);
+        animationHandle = 0;
+        lastFrame = 0;
+      }
+
+      function setupRevealOnScroll() {
+        const els = document.querySelectorAll(".reveal-on-scroll");
+        if (!("IntersectionObserver" in window)) { els.forEach(el => el.classList.add("is-visible")); return; }
+        const obs = new IntersectionObserver(entries => {
+          entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("is-visible"); obs.unobserve(e.target); } });
+        }, { threshold: 0.2 });
+        els.forEach(el => obs.observe(el));
+      }
+
+      function setupCardInteractivity() {
+        if (prefersReducedMotion || isCoarsePointer) return;
+        document.querySelectorAll(".gaming-card").forEach(card => {
+          let pending = false, px = 0, py = 0;
+          const reset = () => { card.style.setProperty("--rx","0deg"); card.style.setProperty("--ry","0deg"); card.style.setProperty("--mx","50%"); card.style.setProperty("--my","50%"); };
+          const tilt  = () => {
+            pending = false;
+            const r  = card.getBoundingClientRect();
+            const x  = px - r.left, y = py - r.top;
+            card.style.setProperty("--rx", `${(((r.height/2)-y)/r.height*9).toFixed(2)}deg`);
+            card.style.setProperty("--ry", `${((x-(r.width/2))/r.width*9).toFixed(2)}deg`);
+            card.style.setProperty("--mx", `${x}px`);
+            card.style.setProperty("--my", `${y}px`);
+          };
+          card.addEventListener("pointermove", e => { px = e.clientX; py = e.clientY; if (!pending) { pending = true; requestAnimationFrame(tilt); } });
+          card.addEventListener("pointerleave", reset);
+          card.addEventListener("blur", reset);
+        });
+      }
+
+      function applyResponsiveProfile() {
+        profile = getPerfProfile();
+        frameInterval = profile.targetFps > 0 ? 1000 / profile.targetFps : 0;
+        stopAnimation();
+        if (profile.particleCount <= 0) { particles.length = 0; ctx.clearRect(0, 0, canvas.width, canvas.height); return; }
+        initParticles();
+        if (!document.hidden) startAnimation();
+      }
+
+      sizeCanvas();
+      setupRevealOnScroll();
+      setupCardInteractivity();
+      applyResponsiveProfile();
+
+      document.addEventListener("visibilitychange", () => document.hidden ? stopAnimation() : startAnimation());
+
+      let resizeDebounce = 0;
+      window.addEventListener("resize", () => { sizeCanvas(); clearTimeout(resizeDebounce); resizeDebounce = setTimeout(applyResponsiveProfile, 160); });
+    })();
+  </script>
+</body>
+</html>
